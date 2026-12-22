@@ -7,8 +7,9 @@ import edge_tts
 VOICE = os.environ.get("SES", "tr-TR-EmelNeural")
 RATE = os.environ.get("HIZ", "-3%")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".ses-cache")
-OUT = os.path.join(ROOT, "audio")
+CACHE = os.path.join(ROOT, ".ses-cache")  # cumle onbellegi (ses+hiz+metin ozetiyle adlanir)
+KEY = os.environ.get("ANAHTAR", "emel")
+OUT = os.path.join(ROOT, "audio", KEY)
 os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 SEM = asyncio.Semaphore(4)
 
@@ -42,7 +43,7 @@ async def main():
         starts, t = [], 0.0
         for f in files:
             starts.append(round(t, 2)); t += dur(f)
-        lst = os.path.join(CACHE, sec["id"]+".txt")
+        lst = os.path.join(CACHE, KEY+"_"+sec["id"]+".txt")
         open(lst, "w").write("".join("file '%s'\n" % f for f in files))
         out = os.path.join(OUT, sec["id"]+".mp3")
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",lst,"-c","copy",out+".tmp.mp3"],check=True)

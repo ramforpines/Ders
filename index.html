@@ -62,10 +62,10 @@ th{background:var(--bg)}
 <button class="pri" id="play">▶ Başlat</button>
 <button id="next">Sonraki ⏭</button>
 <label>Hız <select id="rate"><option value="0.85">0,85×</option><option value="0.95">0,95×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label>
-<label id="vl">Yedek ses <select id="voice"></select></label><span id="mode" style="font-size:12px;color:var(--mute)"></span>
+<label id="vl">Ses <select id="voice"></select></label><span id="mode" style="font-size:12px;color:var(--mute)"></span>
 </div></div></div>
 <script>
-let D=[],TM={};
+let D=[],TM={},VL=[],VK="emel";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let cur=0,si=0,playing=false,voices=[],tok=0,useTTS=false;
@@ -87,38 +87,42 @@ function go(i,keep){stop();cur=Math.max(0,Math.min(D.length-1,i));si=0;S.set('se
 function pickVoices(){voices=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^tr/i.test(v.lang));
  const fem=/yelda|emel|filiz|zeynep|female|kad[ıi]n|seda|google/i;
  voices.sort((a,b)=>(fem.test(b.name)?1:0)-(fem.test(a.name)?1:0));
- $('#voice').innerHTML=voices.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+'</option>').join('')}
+ fillSel()}
+function fillSel(){let o=VL.map(v=>'<option value="e:'+v.k+'">'+esc(v.ad)+'</option>').join('');o+=voices.map((v,i)=>'<option value="d:'+i+'">Cihaz: '+esc(v.name)+'</option>').join('');if(!VL.length&&!voices.length)o='<option>-</option>';$('#voice').innerHTML=o;const sv=S.get('vsel','e:'+VK);if([...$('#voice').options].some(x=>x.value===sv))$('#voice').value=sv;applyVoice()}
+function applyVoice(){const v=$('#voice').value||'';if(v.startsWith('e:')){VK=v.slice(2);useTTS=false}else{useTTS=true}}
 function setBtn(p){$('#play').textContent=p?'⏸ Duraklat':'▶ Başlat';try{if('mediaSession' in navigator)navigator.mediaSession.playbackState=p?'playing':'paused'}catch(e){}}
 function stop(){tok++;playing=false;try{speechSynthesis.cancel()}catch(e){}try{A.pause()}catch(e){}setBtn(false)}
-function hasAudio(){return !!TM[D[cur].id]&&!useTTS}
+function hasAudio(){return !useTTS&&!!(TM[VK]&&TM[VK][D[cur].id])}
 function start(){tok++;try{speechSynthesis.cancel()}catch(e){}playing=true;setBtn(true);if(hasAudio())playAudio();else speakTTS()}
 /* --- gerçek ses dosyası --- */
-function playAudio(){const my=tok;const id=D[cur].id,t=TM[id].t;$('#mode').textContent='Kadın hoca sesi';$('#vl').style.display='none';$('#warn').style.display='none';
- const src='audio/'+id+'.mp3';
+function playAudio(){const my=tok;const id=D[cur].id,t=TM[VK][id].t;$('#mode').textContent='';$('#warn').style.display='none';
+ const src='audio/'+VK+'/'+id+'.mp3';
  const go=()=>{if(my!==tok)return;A.playbackRate=+$('#rate').value;A.currentTime=t[si]||0;const p=A.play();if(p&&p.catch)p.catch(()=>{useTTS=true;if(my===tok)start()})};
- if(A.dataset.id!==id){A.dataset.id=id;A.src=src;A.onloadedmetadata=go;A.load()}else go()}
-A.ontimeupdate=()=>{if(!playing||useTTS||!TM[D[cur].id])return;const t=TM[D[cur].id].t;let k=0;while(k+1<t.length&&A.currentTime>=t[k+1]-0.05)k++;if(k!==si){si=k;mark()}};
+ if(A.dataset.id!==VK+id){A.dataset.id=VK+id;A.src=src;A.onloadedmetadata=go;A.load()}else go()}
+A.ontimeupdate=()=>{if(!playing||useTTS||!hasAudio())return;const t=TM[VK][D[cur].id].t;let k=0;while(k+1<t.length&&A.currentTime>=t[k+1]-0.05)k++;if(k!==si){si=k;mark()}};
 A.onended=()=>{if(!playing||useTTS)return;if(cur<D.length-1){cur++;si=0;S.set('sec',cur);show();start()}else stop()};
 A.onerror=()=>{if(playing&&!useTTS){useTTS=true;start()}};
 /* --- yedek: cihaz sesi --- */
 function speakTTS(){const my=++tok;try{speechSynthesis.cancel()}catch(e){}playing=true;setBtn(true);
- $('#mode').textContent='Cihaz sesi (yedek)';$('#vl').style.display='';$('#warn').style.display=voices.length?'none':'block';
+ $('#mode').textContent='Cihaz sesi';$('#warn').style.display=voices.length?'none':'block';
  const d=D[cur];if(si>=d.konusma.length){if(cur<D.length-1){cur++;si=0;S.set('sec',cur);show();setTimeout(()=>{if(playing&&my===tok)speakTTS()},700)}else{stop()}return}
  mark();const u=new SpeechSynthesisUtterance(d.konusma[si]);u.lang='tr-TR';u.rate=+$('#rate').value;u.pitch=1.05;
- const v=voices[+$('#voice').value];if(v)u.voice=v;
+ const sv=$('#voice').value;const v=sv&&sv.startsWith('d:')?voices[+sv.slice(2)]:voices[0];if(v)u.voice=v;
  u.onend=()=>{if(my!==tok)return;si++;speakTTS()};
  u.onerror=e=>{if(my!==tok)return;if(e.error==='interrupted'||e.error==='canceled')return;si++;speakTTS()};
  speechSynthesis.speak(u)}
-$('#play').onclick=()=>{if(playing)stop();else{useTTS=false;if(!TM[D[cur].id]&&!window.speechSynthesis){alert('Bu bölümün sesi yok, cihaz da sesli okumayı desteklemiyor.');return}start()}};
+$('#play').onclick=()=>{if(playing)stop();else{applyVoice();if(!hasAudio()&&!window.speechSynthesis){alert('Bu bölümün sesi yok, cihaz da sesli okumayı desteklemiyor.');return}start()}};
 $('#next').onclick=()=>{const p=playing;go(cur+1,true);if(p)start()};$('#prev').onclick=()=>{const p=playing;if(si>2)go(cur,true);else go(cur-1,true);if(p)start()};
 $('#rate').onchange=e=>{S.set('rate',e.target.value);if(playing){if(hasAudio())A.playbackRate=+e.target.value;else start()}};
-$('#voice').onchange=e=>{S.set('voice',voices[+e.target.value]?.name||'');if(playing)start()};
+$('#voice').onchange=e=>{S.set('vsel',e.target.value);applyVoice();A.dataset.id='';if(playing)start()};
 $('#menu').onclick=()=>$('#nav').classList.toggle('open');
 $('#prog').onclick=e=>{const tot=D.reduce((a,d)=>a+d.konusma.length,0);let t=Math.floor(tot*e.offsetX/e.currentTarget.clientWidth),i=0;while(i<D.length-1&&t>=D[i].konusma.length){t-=D[i].konusma.length;i++}const p=playing;stop();cur=i;si=Math.max(0,t);S.set('sec',cur);show();if(p)start()};
-try{if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>{useTTS=false;start()});m.setActionHandler('pause',stop);m.setActionHandler('nexttrack',()=>$('#next').click());m.setActionHandler('previoustrack',()=>$('#prev').click())}}catch(e){}
+try{if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>{applyVoice();start()});m.setActionHandler('pause',stop);m.setActionHandler('nexttrack',()=>$('#next').click());m.setActionHandler('previoustrack',()=>$('#prev').click())}}catch(e){}
 if(window.speechSynthesis){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-Promise.all([fetch('ders.json').then(r=>r.json()),fetch('audio/timings.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,t])=>{D=d;TM=t;cur=Math.min(+S.get('sec',0)||0,D.length-1);$('#mode').textContent=Object.keys(TM).length?'Kadın hoca sesi':'Cihaz sesi';show()}).catch(()=>{$('#body').innerHTML='<p>Ders yüklenemedi, bağlantını kontrol et.</p>'});
+(async()=>{try{D=await (await fetch('ders.json')).json();let vl=[];try{vl=await (await fetch('voices.json')).json()}catch(e){}
+ for(const v of vl){try{const r=await fetch('audio/'+v.k+'/timings.json');if(r.ok){TM[v.k]=await r.json();VL.push(v)}}catch(e){}}
+ VK=VL.length?VL[0].k:'emel';cur=Math.min(+S.get('sec',0)||0,D.length-1);fillSel();show()}catch(e){$('#body').innerHTML='<p>Ders yüklenemedi, bağlantını kontrol et.</p>'}})();
 </script>
 </body>
 </html>

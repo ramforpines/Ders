@@ -11,8 +11,16 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
+  ses:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {anahtar: emel,  ses: tr-TR-EmelNeural}
+          - {anahtar: ahmet, ses: tr-TR-AhmetNeural}
+          - {anahtar: ava,   ses: en-US-AvaMultilingualNeural}
+          - {anahtar: emma,  ses: en-US-EmmaMultilingualNeural}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,17 +30,36 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ses-cache
-          key: ses-${{ hashFiles('ders.json', 'tools/uret_ses.py') }}
-          restore-keys: ses-
-      - name: Sesleri uret (kadin sesi)
+          key: ses-${{ matrix.anahtar }}-${{ hashFiles('ders.json', 'tools/uret_ses.py') }}
+          restore-keys: ses-${{ matrix.anahtar }}-
+      - name: Sesleri uret
+        env:
+          SES: ${{ matrix.ses }}
+          ANAHTAR: ${{ matrix.anahtar }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install edge-tts
           python tools/uret_ses.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ses-${{ matrix.anahtar }}
+          path: audio/${{ matrix.anahtar }}
+          if-no-files-found: ignore
+  build:
+    needs: ses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ses-*
+          path: audio_in
       - name: Yayin klasoru
         run: |
-          mkdir _site
-          cp -r index.html ders.json manifest.webmanifest sw.js icon.svg audio _site/
+          mkdir -p _site/audio
+          cp -r index.html ders.json voices.json manifest.webmanifest sw.js icon.svg _site/
+          for d in audio_in/ses-*; do k=${d#audio_in/ses-}; mkdir -p _site/audio/$k; cp -r $d/. _site/audio/$k/; done
+          ls _site/audio
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
