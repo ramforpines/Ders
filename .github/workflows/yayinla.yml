@@ -19,8 +19,6 @@ jobs:
         include:
           - {anahtar: emel,  ses: tr-TR-EmelNeural}
           - {anahtar: ahmet, ses: tr-TR-AhmetNeural}
-          - {anahtar: ava,   ses: en-US-AvaMultilingualNeural, orj: "1"}
-          - {anahtar: emma,  ses: en-US-EmmaMultilingualNeural, orj: "1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
