@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siber Güvenlik – Sesli Ders</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b5fb4">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d232b;--mute:#667085;--line:#e1e5ea;--acc:#2b5fb4;--accl:#e8effb;--hi:#fff3c4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}
+header span{font-size:13px;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:270px 1fr;gap:16px;max-width:1100px;margin:0 auto;padding:16px 14px 150px}
+nav{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;align-self:start;max-height:calc(100vh - 230px);overflow:auto;position:sticky;top:64px}
+nav h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:10px 8px 4px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 8px;border-radius:7px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+nav button:hover{background:var(--bg)}
+nav button.on{background:var(--accl);color:var(--acc);font-weight:600}
+main{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 24px;min-height:420px}
+.grp{font-size:12px;color:var(--acc);font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h2{margin:4px 0 14px;font-size:24px}
+ul.sl{margin:0 0 14px;padding-left:20px}
+ul.sl li{margin:6px 0;font-size:17px}
+table{border-collapse:collapse;margin:10px 0 16px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+th{background:var(--bg)}
+.cap{margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--bg);font-size:16px;line-height:1.75}
+.cap span{padding:1px 2px;border-radius:4px;transition:background .15s}
+.cap span.cur{background:var(--hi)}
+.cap span.done{color:var(--mute)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px 14px;z-index:6}
+.bar .in{max-width:1100px;margin:0 auto}
+.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px;cursor:pointer}
+.prog div{height:100%;background:var(--acc);width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
+.ctl button.pri{background:var(--acc);color:#fff;border-color:var(--acc);min-width:120px;font-weight:600}
+.ctl select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;font-size:14px;max-width:190px}
+.ctl label{font-size:13px;color:var(--mute)}
+.warn{background:#fff4e5;border:1px solid #f1c27d;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:none}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}nav{display:none;position:static;max-height:50vh}nav.open{display:block}main{padding:16px}h2{font-size:21px}#menu{display:inline-block}}
+#menu{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>Siber Güvenlik – Sesli Ders</h1><span><button id="menu">Konular</button> <span id="cnt"></span></span></header>
+<div class="wrap">
+<nav id="nav"></nav>
+<main>
+<div class="warn" id="warn">Bu bölümün ses dosyası yok ve cihazda Türkçe ses bulunamadı. Ders metni ekranda okunabilir.</div>
+<div id="body"></div>
+</main>
+</div>
+<div class="bar"><div class="in">
+<div class="prog" id="prog"><div id="pg"></div></div>
+<div class="ctl">
+<button id="prev">⏮ Önceki</button>
+<button class="pri" id="play">▶ Başlat</button>
+<button id="next">Sonraki ⏭</button>
+<label>Hız <select id="rate"><option value="0.85">0,85×</option><option value="0.95">0,95×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label>
+<label id="vl">Yedek ses <select id="voice"></select></label><span id="mode" style="font-size:12px;color:var(--mute)"></span>
+</div></div></div>
+<script>
+let D=[],TM={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let cur=0,si=0,playing=false,voices=[],tok=0,useTTS=false;
+const A=new Audio();A.preload='auto';
+const S={get(k,d){try{const v=localStorage.getItem('siberders_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('siberders_'+k,v)}catch(e){}}};
+$('#rate').value=S.get('rate','1');
+function nav(){let h='',g='';D.forEach((d,i)=>{if(d.grup!==g){g=d.grup;h+='<h3>'+esc(g)+'</h3>'}h+='<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+esc(d.baslik)+'</button>'});$('#nav').innerHTML=h;$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{go(+b.dataset.i);$('#nav').classList.remove('open')})}
+function show(){const d=D[cur];let h='<div class="grp">'+esc(d.grup)+'</div><h2>'+esc(d.baslik)+'</h2>';
+ if(d.slayt&&d.slayt.length)h+='<ul class="sl">'+d.slayt.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ if(d.tablo&&d.tablo.baslik){h+='<table><thead><tr>'+d.tablo.baslik.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+d.tablo.satirlar.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+ h+='<div class="cap" id="cap">'+d.konusma.map((s,i)=>'<span data-i="'+i+'">'+esc(s)+' </span>').join('')+'</div>';
+ $('#body').innerHTML=h;
+ $('#cap').querySelectorAll('span').forEach(sp=>sp.onclick=()=>{si=+sp.dataset.i;if(playing)start();else mark()});
+ mark();nav();$('#cnt').textContent=(cur+1)+' / '+D.length;prog();meta()}
+function mark(){const sp=document.querySelectorAll('#cap span');sp.forEach((e,i)=>{e.className=i===si?'cur':i<si?'done':''});const c=document.querySelector('#cap span.cur');if(c&&playing)c.scrollIntoView({block:'nearest',behavior:'smooth'});prog()}
+function prog(){const tot=D.reduce((a,d)=>a+d.konusma.length,0);let before=0;for(let i=0;i<cur;i++)before+=D[i].konusma.length;$('#pg').style.width=(100*(before+si)/tot)+'%'}
+function meta(){try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:D[cur].baslik,artist:'Siber Güvenlik',album:D[cur].grup})}}catch(e){}}
+function go(i,keep){stop();cur=Math.max(0,Math.min(D.length-1,i));si=0;S.set('sec',cur);show();if(!keep)window.scrollTo({top:0,behavior:'smooth'})}
+function pickVoices(){voices=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^tr/i.test(v.lang));
+ const fem=/yelda|emel|filiz|zeynep|female|kad[ıi]n|seda|google/i;
+ voices.sort((a,b)=>(fem.test(b.name)?1:0)-(fem.test(a.name)?1:0));
+ $('#voice').innerHTML=voices.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+'</option>').join('')}
+function setBtn(p){$('#play').textContent=p?'⏸ Duraklat':'▶ Başlat';try{if('mediaSession' in navigator)navigator.mediaSession.playbackState=p?'playing':'paused'}catch(e){}}
+function stop(){tok++;playing=false;try{speechSynthesis.cancel()}catch(e){}try{A.pause()}catch(e){}setBtn(false)}
+function hasAudio(){return !!TM[D[cur].id]&&!useTTS}
+function start(){tok++;try{speechSynthesis.cancel()}catch(e){}playing=true;setBtn(true);if(hasAudio())playAudio();else speakTTS()}
+/* --- gerçek ses dosyası --- */
+function playAudio(){const my=tok;const id=D[cur].id,t=TM[id].t;$('#mode').textContent='Kadın hoca sesi';$('#vl').style.display='none';$('#warn').style.display='none';
+ const src='audio/'+id+'.mp3';
+ const go=()=>{if(my!==tok)return;A.playbackRate=+$('#rate').value;A.currentTime=t[si]||0;const p=A.play();if(p&&p.catch)p.catch(()=>{useTTS=true;if(my===tok)start()})};
+ if(A.dataset.id!==id){A.dataset.id=id;A.src=src;A.onloadedmetadata=go;A.load()}else go()}
+A.ontimeupdate=()=>{if(!playing||useTTS||!TM[D[cur].id])return;const t=TM[D[cur].id].t;let k=0;while(k+1<t.length&&A.currentTime>=t[k+1]-0.05)k++;if(k!==si){si=k;mark()}};
+A.onended=()=>{if(!playing||useTTS)return;if(cur<D.length-1){cur++;si=0;S.set('sec',cur);show();start()}else stop()};
+A.onerror=()=>{if(playing&&!useTTS){useTTS=true;start()}};
+/* --- yedek: cihaz sesi --- */
+function speakTTS(){const my=++tok;try{speechSynthesis.cancel()}catch(e){}playing=true;setBtn(true);
+ $('#mode').textContent='Cihaz sesi (yedek)';$('#vl').style.display='';$('#warn').style.display=voices.length?'none':'block';
+ const d=D[cur];if(si>=d.konusma.length){if(cur<D.length-1){cur++;si=0;S.set('sec',cur);show();setTimeout(()=>{if(playing&&my===tok)speakTTS()},700)}else{stop()}return}
+ mark();const u=new SpeechSynthesisUtterance(d.konusma[si]);u.lang='tr-TR';u.rate=+$('#rate').value;u.pitch=1.05;
+ const v=voices[+$('#voice').value];if(v)u.voice=v;
+ u.onend=()=>{if(my!==tok)return;si++;speakTTS()};
+ u.onerror=e=>{if(my!==tok)return;if(e.error==='interrupted'||e.error==='canceled')return;si++;speakTTS()};
+ speechSynthesis.speak(u)}
+$('#play').onclick=()=>{if(playing)stop();else{useTTS=false;if(!TM[D[cur].id]&&!window.speechSynthesis){alert('Bu bölümün sesi yok, cihaz da sesli okumayı desteklemiyor.');return}start()}};
+$('#next').onclick=()=>{const p=playing;go(cur+1,true);if(p)start()};$('#prev').onclick=()=>{const p=playing;if(si>2)go(cur,true);else go(cur-1,true);if(p)start()};
+$('#rate').onchange=e=>{S.set('rate',e.target.value);if(playing){if(hasAudio())A.playbackRate=+e.target.value;else start()}};
+$('#voice').onchange=e=>{S.set('voice',voices[+e.target.value]?.name||'');if(playing)start()};
+$('#menu').onclick=()=>$('#nav').classList.toggle('open');
+$('#prog').onclick=e=>{const tot=D.reduce((a,d)=>a+d.konusma.length,0);let t=Math.floor(tot*e.offsetX/e.currentTarget.clientWidth),i=0;while(i<D.length-1&&t>=D[i].konusma.length){t-=D[i].konusma.length;i++}const p=playing;stop();cur=i;si=Math.max(0,t);S.set('sec',cur);show();if(p)start()};
+try{if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>{useTTS=false;start()});m.setActionHandler('pause',stop);m.setActionHandler('nexttrack',()=>$('#next').click());m.setActionHandler('previoustrack',()=>$('#prev').click())}}catch(e){}
+if(window.speechSynthesis){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+Promise.all([fetch('ders.json').then(r=>r.json()),fetch('audio/timings.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,t])=>{D=d;TM=t;cur=Math.min(+S.get('sec',0)||0,D.length-1);$('#mode').textContent=Object.keys(TM).length?'Kadın hoca sesi':'Cihaz sesi';show()}).catch(()=>{$('#body').innerHTML='<p>Ders yüklenemedi, bağlantını kontrol et.</p>'});
+</script>
+</body>
+</html>
