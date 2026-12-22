@@ -44,6 +44,7 @@ th{background:var(--bg)}
 .warn{background:#fff4e5;border:1px solid #f1c27d;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:none}
 @media(max-width:800px){.wrap{grid-template-columns:1fr}nav{display:none;position:static;max-height:50vh}nav.open{display:block}main{padding:16px}h2{font-size:21px}#menu{display:inline-block}}
 #menu{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px}
+.sl li.orn{list-style:none;margin:10px 0 0 -18px;padding:8px 10px;border-left:3px solid #1f6feb;background:rgba(31,111,235,.10)}
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@ const S={get(k,d){try{const v=localStorage.getItem('siberders_'+k);return v===nu
 $('#rate').value=S.get('rate','1');
 function nav(){let h='',g='';D.forEach((d,i)=>{if(d.grup!==g){g=d.grup;h+='<h3>'+esc(g)+'</h3>'}h+='<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+esc(d.baslik)+'</button>'});$('#nav').innerHTML=h;$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{go(+b.dataset.i);$('#nav').classList.remove('open')})}
 function show(){const d=D[cur];let h='<div class="grp">'+esc(d.grup)+'</div><h2>'+esc(d.baslik)+'</h2>';
- if(d.slayt&&d.slayt.length)h+='<ul class="sl">'+d.slayt.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ if(d.slayt&&d.slayt.length)h+='<ul class="sl">'+d.slayt.map(x=>/^Somut örnek: /.test(x)?'<li class="orn">'+esc(x).replace('Somut örnek:','<b>Somut örnek:</b>')+'</li>':'<li>'+esc(x)+'</li>').join('')+'</ul>';
  if(d.tablo&&d.tablo.baslik){h+='<table><thead><tr>'+d.tablo.baslik.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+d.tablo.satirlar.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
  h+='<div class="cap" id="cap">'+d.konusma.map((s,i)=>'<span data-i="'+i+'">'+esc(s)+' </span>').join('')+'</div>';
  $('#body').innerHTML=h;
@@ -96,7 +97,7 @@ function hasAudio(){return !useTTS&&!!(TM[VK]&&TM[VK][D[cur].id])}
 function start(){tok++;try{speechSynthesis.cancel()}catch(e){}playing=true;setBtn(true);if(hasAudio())playAudio();else speakTTS()}
 /* --- gerçek ses dosyası --- */
 function playAudio(){const my=tok;const id=D[cur].id,t=TM[VK][id].t;$('#mode').textContent='';$('#warn').style.display='none';
- const src='audio/'+VK+'/'+id+'.mp3';
+ const src='audio/'+VK+'/'+id+'.mp3?v=3';
  const go=()=>{if(my!==tok)return;A.playbackRate=+$('#rate').value;A.currentTime=t[si]||0;const p=A.play();if(p&&p.catch)p.catch(()=>{useTTS=true;if(my===tok)start()})};
  if(A.dataset.id!==VK+id){A.dataset.id=VK+id;A.src=src;A.onloadedmetadata=go;A.load()}else go()}
 A.ontimeupdate=()=>{if(!playing||useTTS||!hasAudio())return;const t=TM[VK][D[cur].id].t;let k=0;while(k+1<t.length&&A.currentTime>=t[k+1]-0.05)k++;if(k!==si){si=k;mark()}};
@@ -120,8 +121,8 @@ $('#prog').onclick=e=>{const tot=D.reduce((a,d)=>a+d.konusma.length,0);let t=Mat
 try{if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>{applyVoice();start()});m.setActionHandler('pause',stop);m.setActionHandler('nexttrack',()=>$('#next').click());m.setActionHandler('previoustrack',()=>$('#prev').click())}}catch(e){}
 if(window.speechSynthesis){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{try{D=await (await fetch('ders.json')).json();let vl=[];try{vl=await (await fetch('voices.json')).json()}catch(e){}
- for(const v of vl){try{const r=await fetch('audio/'+v.k+'/timings.json');if(r.ok){TM[v.k]=await r.json();VL.push(v)}}catch(e){}}
+(async()=>{try{D=await (await fetch('ders.json?v=3')).json();let vl=[];try{vl=await (await fetch('voices.json')).json()}catch(e){}
+ for(const v of vl){try{const r=await fetch('audio/'+v.k+'/timings.json?v=3');if(r.ok){TM[v.k]=await r.json();VL.push(v)}}catch(e){}}
  VK=VL.length?VL[0].k:'emel';cur=Math.min(+S.get('sec',0)||0,D.length-1);fillSel();show()}catch(e){$('#body').innerHTML='<p>Ders yüklenemedi, bağlantını kontrol et.</p>'}})();
 </script>
 </body>
