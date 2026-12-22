@@ -26,6 +26,7 @@ jobs:
           restore-keys: ses-
       - name: Sesleri uret (kadin sesi)
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install edge-tts
           python tools/uret_ses.py
       - name: Yayin klasoru
