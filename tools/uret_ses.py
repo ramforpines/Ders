@@ -5,7 +5,8 @@ import asyncio, hashlib, json, os, subprocess, sys
 import edge_tts
 
 VOICE = os.environ.get("SES", "tr-TR-EmelNeural")
-RATE = os.environ.get("HIZ", "-3%")
+RATE = os.environ.get("HIZ", "+4%")
+BOSLUK = float(os.environ.get("BOSLUK", "0.12"))  # cumleler arasi sabit bosluk (sn)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".ses-cache")  # cumle onbellegi (ses+hiz+metin ozetiyle adlanir)
 KEY = os.environ.get("ANAHTAR", "emel")
@@ -18,7 +19,7 @@ def dur(p):
     return float(r.stdout.strip())
 
 async def sentence(text):
-    h = hashlib.sha1((VOICE+RATE+text).encode()).hexdigest()[:16]
+    h = hashlib.sha1(("v2"+VOICE+RATE+str(BOSLUK)+text).encode()).hexdigest()[:16]
     p = os.path.join(CACHE, h+".mp3")
     if os.path.exists(p) and os.path.getsize(p) > 500:
         return p
@@ -27,7 +28,11 @@ async def sentence(text):
             try:
                 await edge_tts.Communicate(text, VOICE, rate=RATE).save(p+".tmp")
                 if os.path.getsize(p+".tmp") > 500:
-                    os.replace(p+".tmp", p); return p
+                    # bastaki/sondaki sessizligi kirp, sabit kisa bosluk ekle, tek bicime getir
+                    sil = "silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.03"
+                    af = sil+",areverse,"+sil+",areverse,apad=pad_dur=%s" % BOSLUK
+                    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",p+".tmp","-af",af,"-ar","24000","-ac","1","-b:a","48k","-f","mp3",p+".trim"],check=True)
+                    os.replace(p+".trim", p); os.remove(p+".tmp"); return p
             except Exception as e:
                 print("  deneme", k+1, "hata:", repr(e)[:120], flush=True)
                 await asyncio.sleep(2+3*k)
