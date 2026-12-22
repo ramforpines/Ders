@@ -3,6 +3,9 @@
 Cumle basina mp3 uretir (onbellekli), bolum basina birlestirir, cumle baslangic sureleri kaydeder."""
 import asyncio, hashlib, json, os, subprocess, sys
 import edge_tts
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from orj_harita import cevir
+ORJ = os.environ.get("ORJ") == "1"
 
 VOICE = os.environ.get("SES", "tr-TR-EmelNeural")
 RATE = os.environ.get("HIZ", "+4%")
@@ -19,6 +22,7 @@ def dur(p):
     return float(r.stdout.strip())
 
 async def sentence(text):
+    if ORJ: text = cevir(text)
     h = hashlib.sha1(("v2"+VOICE+RATE+str(BOSLUK)+text).encode()).hexdigest()[:16]
     p = os.path.join(CACHE, h+".mp3")
     if os.path.exists(p) and os.path.getsize(p) > 500:

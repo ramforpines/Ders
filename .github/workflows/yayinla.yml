@@ -19,8 +19,8 @@ jobs:
         include:
           - {anahtar: emel,  ses: tr-TR-EmelNeural}
           - {anahtar: ahmet, ses: tr-TR-AhmetNeural}
-          - {anahtar: ava,   ses: en-US-AvaMultilingualNeural}
-          - {anahtar: emma,  ses: en-US-EmmaMultilingualNeural}
+          - {anahtar: ava,   ses: en-US-AvaMultilingualNeural, orj: "1"}
+          - {anahtar: emma,  ses: en-US-EmmaMultilingualNeural, orj: "1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,6 +36,7 @@ jobs:
         env:
           SES: ${{ matrix.ses }}
           ANAHTAR: ${{ matrix.anahtar }}
+          ORJ: ${{ matrix.orj }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install edge-tts
